@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalCart - Shopkeeper Portal</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #10B981;
+      --primary-dark: #059669;
+      --secondary: #3B82F6;
+      --danger: #EF4444;
+      --warning: #F59E0B;
+      --background: #F3F4F6;
+      --surface: #FFFFFF;
+      --text: #111827;
+      --text-secondary: #6B7280;
+      --border: #E5E7EB;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--background);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+    .header h1 { font-size: 24px; margin-bottom: 4px; }
+    .header p { opacity: 0.9; font-size: 14px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+    
+    .login-card, .dashboard { display: none; }
+    .login-card.active, .dashboard.active { display: block; }
+    
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h2 { margin-bottom: 16px; font-size: 18px; color: var(--text); }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-box {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .stat-box.secondary { background: linear-gradient(135deg, var(--secondary) 0%, #2563EB 100%); }
+    .stat-box.warning { background: linear-gradient(135deg, var(--warning) 0%, #D97706 100%); }
+    .stat-value { font-size: 32px; font-weight: 700; }
+    .stat-label { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    
+    .verification-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .verification-badge.verified { background: #D1FAE5; color: #065F46; }
+    .verification-badge.pending { background: #FEF3C7; color: #92400E; }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    
+    .btn {
+      padding: 14px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { background: var(--border); cursor: not-allowed; }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    
+    .price-table { width: 100%; border-collapse: collapse; }
+    .price-table th, .price-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    .price-table th { font-size: 12px; text-transform: uppercase; color: var(--text-secondary); background: var(--background); }
+    .price-table td input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; width: 100px; }
+    .price-table tr:hover { background: var(--background); }
+    
+    .alert { padding: 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+    .alert-success { background: #D1FAE5; color: #065F46; }
+    .alert-warning { background: #FEF3C7; color: #92400E; }
+    .alert-error { background: #FEE2E2; color: #991B1B; }
+    
+    .info-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: #1E40AF;
+    }
+    
+    .store-select { margin-bottom: 20px; }
+    
+    .reports-list { max-height: 300px; overflow-y: auto; }
+    .report-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: var(--background);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .report-item .product { font-weight: 600; }
+    .report-item .price { color: var(--primary); font-weight: 600; }
+    .report-item .date { font-size: 12px; color: var(--text-secondary); }
+    
+    .loading { text-align: center; padding: 40px; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    .tabs-container {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .order-id { font-size: 12px; color: var(--text-secondary); }
+    .order-items { margin-bottom: 12px; }
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 2px solid var(--border);
+    }
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: white;
+    }
+    .status-pending { background: #F59E0B; }
+    .status-confirmed { background: #3B82F6; }
+    .status-preparing { background: #8B5CF6; }
+    .status-ready { background: #10B981; }
+    .status-delivered { background: #059669; }
+    .status-completed { background: #047857; }
+    .status-cancelled { background: #EF4444; }
+    
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    
+    .logout-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>🏪 LocalCart Shopkeeper Portal</h1>
+    <p>Manage your store and prices</p>
+    <button class="logout-btn" onclick="logout()" style="display:none" id="logoutBtn">Logout</button>
+  </header>
+
+  <div class="container">
+    <div class="login-card active" id="loginCard">
+      <div class="card">
+        <h2>🔐 Shopkeeper Login</h2>
+        <div class="info-box">
+          Enter your store ID and phone number to manage your store's prices.
+        </div>
+        <div id="loginAlert"></div>
+        <div class="form-group">
+          <label>Your Phone Number</label>
+          <input type="tel" id="loginPhone" placeholder="10-digit mobile number" maxlength="10">
+        </div>
+        <div class="form-group">
+          <label>Store ID</label>
+          <input type="text" id="storeId" placeholder="Enter your store ID">
+        </div>
+        <div class="form-group">
+          <label>Your Name (Optional)</label>
+          <input type="text" id="ownerName" placeholder="Enter your name">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="sendShopkeeperOTP()">
+          Get OTP
+        </button>
+      </div>
+      
+      <div class="card" id="otpSection" style="display:none">
+        <h2>🔑 Enter OTP</h2>
+        <div class="form-group">
+          <input type="text" id="otpInput" placeholder="Enter 6-digit OTP" maxlength="6" style="text-align:center;letter-spacing:4px;font-size:20px">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="verifyShopkeeper()">
+          Verify & Login
+        </button>
+      </div>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h2 id="storeName">Your Store</h2>
+          <span class="verification-badge pending" id="verifyBadge">
+            ⚠️ Pending Verification
+          </span>
+        </div>
+        <div class="info-box" id="infoBox">
+          Complete verification to boost your store's visibility and trust score.
+        </div>
+      </div>
+
+      <div class="tabs-container">
+        <button class="tab-btn active" onclick="switchTab('overview')">📊 Overview</button>
+        <button class="tab-btn" onclick="switchTab('orders')">📦 Orders</button>
+        <button class="tab-btn" onclick="switchTab('prices')">💰 Prices</button>
+      </div>
+
+      <div id="tab-overview" class="tab-content active">
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-box">
+          <div class="stat-value" id="totalSearches">0</div>
+          <div class="stat-label">Weekly Searches</div>
+        </div>
+        <div class="stat-box secondary">
+          <div class="stat-value" id="rankLocal">-</div>
+          <div class="stat-label">Local Rank</div>
+        </div>
+        <div class="stat-box warning">
+          <div class="stat-value" id="confidenceScore">50%</div>
+          <div class="stat-label">Trust Score</div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-content" id="tab-orders">
+        <div class="card">
+          <h2>📦 Order Management</h2>
+          <div id="ordersAlert"></div>
+          <div id="ordersList"></div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-prices">
+
+      <div class="card">
+        <h2>💰 Update Your Prices</h2>
+        <div class="info-box">
+          Update your prices to stay competitive. Prices are refreshed daily by customers.
+        </div>
+        <div id="priceAlert"></div>
+        <table class="price-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Current Price</th>
+              <th>New Price</th>
+            </tr>
+          </thead>
+          <tbody id="priceTable"></tbody>
+        </table>
+        <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="updatePrices()">
+          Save All Prices
+        </button>
+      </div>
+
+      <div class="card">
+        <h2>📊 Recent Price Reports</h2>
+        <p style="color:var(--text-secondary);margin-bottom:12px;font-size:13px">
+          Customers have reported these price corrections
+        </p>
+        <div class="reports-list" id="reportsList">
+          <p style="color:var(--text-secondary);text-align:center;padding:20px">No pending reports</p>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    let currentPhone = null;
+    let currentStoreId = null;
+    let dashboardData = null;
+
+    function showAlert(elementId, message, type = 'success') {
+      const el = document.getElementById(elementId);
+      el.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+      setTimeout(() => el.innerHTML = '', 5000);
+    }
+
+    async function sendShopkeeperOTP() {
+      const phone = document.getElementById('loginPhone').value.trim();
+      const storeId = document.getElementById('storeId').value.trim();
+      const ownerName = document.getElementById('ownerName').value.trim();
+      
+      if (!/^\d{10}$/.test(phone)) {
+        showAlert('loginAlert', 'Please enter a valid 10-digit phone number', 'error');
+        return;
+      }
+      if (!storeId) {
+        showAlert('loginAlert', 'Please enter your store ID', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/shopkeeper/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone_number: phone, store_id: storeId, owner_name: ownerName })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          showAlert('loginAlert', `OTP sent! Demo OTP: ${data.demo_otp}`, 'success');
+          document.getElementById('otpSection').style.display = 'block';
+          document.getElementById('otpInput').focus();
+        } else {
+          showAlert('loginAlert', data.error || 'Failed to send OTP', 'error');
+        }
+      } catch (error) {
+        showAlert('loginAlert', 'Network error. Please try again.', 'error');
+      }
+    }
+
+    async function verifyShopkeeper() {
+      const phone = document.getElementById('loginPhone').value.trim();
+      const otp = document.getElementById('otpInput').value.trim();
+      
+      if (!/^\d{6}$/.test(otp)) {
+        showAlert('loginAlert', 'Please enter a valid 6-digit OTP', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/shopkeeper/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone_number: phone, otp, store_id: document.getElementById('storeId').value.trim() })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          currentPhone = phone;
+          currentStoreId = document.getElementById('storeId').value.trim();
+          localStorage.setItem('shopkeeper_phone', phone);
+          localStorage.setItem('shopkeeper_store', currentStoreId);
+          loadDashboard();
+        } else {
+          showAlert('loginAlert', data.error || 'Invalid OTP', 'error');
+        }
+      } catch (error) {
+        showAlert('loginAlert', 'Network error. Please try again.', 'error');
+      }
+    }
+
+    function logout() {
+      currentPhone = null;
+      currentStoreId = null;
+      localStorage.removeItem('shopkeeper_phone');
+      localStorage.removeItem('shopkeeper_store');
+      document.getElementById('loginCard').classList.add('active');
+      document.getElementById('dashboard').classList.remove('active');
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('otpSection').style.display = 'none';
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`${API_BASE}/shopkeeper/dashboard`, {
+          headers: { 
+            'x-shopkeeper-phone': currentPhone
+          }
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+          dashboardData = data;
+          renderDashboard(data);
+          document.getElementById('loginCard').classList.remove('active');
+          document.getElementById('dashboard').classList.add('active');
+          document.getElementById('logoutBtn').style.display = 'block';
+        } else {
+          showAlert('loginAlert', data.error || 'Failed to load dashboard', 'error');
+        }
+      } catch (error) {
+        showAlert('loginAlert', 'Network error. Please try again.', 'error');
+      }
+    }
+
+    function renderDashboard(data) {
+      document.getElementById('storeName').textContent = data.store?.name || 'Your Store';
+      
+      const badge = document.getElementById('verifyBadge');
+      if (data.is_verified) {
+        badge.className = 'verification-badge verified';
+        badge.innerHTML = '✓ Verified Shop';
+        document.getElementById('infoBox').innerHTML = 'Your shop is verified! Keep updating prices to maintain your trust score.';
+        document.getElementById('infoBox').style.background = '#D1FAE5';
+        document.getElementById('infoBox').style.borderColor = '#A7F3D0';
+        document.getElementById('infoBox').style.color = '#065F46';
+      } else {
+        badge.className = 'verification-badge pending';
+        badge.innerHTML = '⚠️ Pending Verification';
+      }
+
+      document.getElementById('totalSearches').textContent = data.weekly_searches || 0;
+      document.getElementById('rankLocal').textContent = data.store?.rank_local || '-';
+      document.getElementById('confidenceScore').textContent = (data.store?.confidence_score || 50) + '%';
+
+      const tbody = document.getElementById('priceTable');
+      tbody.innerHTML = data.prices.map(p => `
+        <tr>
+          <td>${p.product_name}</td>
+          <td>₹${p.price}</td>
+          <td><input type="number" id="price_${p.product_name.replace(/\s+/g, '_')}" value="${p.price}" step="0.5"></td>
+        </tr>
+      `).join('');
+
+      const reports = document.getElementById('reportsList');
+      if (data.recent_reports && data.recent_reports.length > 0) {
+        reports.innerHTML = data.recent_reports.map(r => `
+          <div class="report-item">
+            <div>
+              <div class="product">${r.product_name}</div>
+              <div class="date">${new Date(r.created_at).toLocaleDateString()}</div>
+            </div>
+            <div class="price">₹${r.reported_price}</div>
+          </div>
+        `).join('');
+      } else {
+        reports.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:20px">No pending reports</p>';
+      }
+    }
+
+    async function updatePrices() {
+      const prices = dashboardData.prices.map(p => ({
+        product_id: p.product_id,
+        price: parseFloat(document.getElementById(`price_${p.product_name.replace(/\s+/g, '_')}`).value)
+      }));
+
+      try {
+        const res = await fetch(`${API_BASE}/shopkeeper/prices`, {
+          method: 'PUT',
+          headers: { 
+            'Content-Type': 'application/json',
+            'x-shopkeeper-phone': currentPhone
+          },
+          body: JSON.stringify({ prices })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          showAlert('priceAlert', 'Prices updated successfully!', 'success');
+          loadDashboard();
+        } else {
+          showAlert('priceAlert', data.error || 'Failed to update prices', 'error');
+        }
+      } catch (error) {
+        showAlert('priceAlert', 'Network error. Please try again.', 'error');
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelector(`.tab-btn[onclick="switchTab('${tabName}')"]`).classList.add('active');
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      
+      if (tabName === 'orders') {
+        loadOrders();
+      }
+    }
+
+    async function loadOrders() {
+      if (!currentStoreId) return;
+      
+      try {
+        const res = await fetch(`${API_BASE}/stores/${currentStoreId}/orders`, {
+          headers: { 'x-shopkeeper-phone': currentPhone }
+        });
+        const data = await res.json();
+        
+        const ordersList = document.getElementById('ordersList');
+        
+        if (!data.orders || data.orders.length === 0) {
+          ordersList.innerHTML = `
+            <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+              <div style="font-size: 48px; margin-bottom: 12px;">📦</div>
+              <p>No orders yet</p>
+              <p style="font-size: 13px;">Orders will appear here when customers place them</p>
+            </div>
+          `;
+          return;
+        }
+        
+        ordersList.innerHTML = data.orders.map(order => `
+          <div class="order-card">
+            <div class="order-header">
+              <div>
+                <div style="font-weight: 600;">Order #${order.id.slice(0, 8)}</div>
+                <div class="order-id">${new Date(order.created_at).toLocaleString()}</div>
+                ${order.customer_phone ? `<div class="order-id">Customer: ${order.customer_phone}</div>` : ''}
+              </div>
+              <span class="status-badge status-${order.status}">${order.status.toUpperCase()}</span>
+            </div>
+            <div class="order-items">
+              ${(order.items || []).map(item => `
+                <div class="order-item">
+                  <span>${item.name || item.product_name}</span>
+                  <span>₹${item.price || item.unit_price} x ${item.quantity || 1}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="order-total">
+              <span>Total</span>
+              <span style="color: var(--primary);">₹${order.total}</span>
+            </div>
+            ${order.delivery_address ? `<div style="margin-top: 8px; font-size: 12px; color: var(--text-secondary);">📍 ${order.delivery_address}</div>` : ''}
+            ${order.delivery_phone ? `<div style="font-size: 12px; color: var(--text-secondary);">📱 ${order.delivery_phone}</div>` : ''}
+            ${order.notes ? `<div style="margin-top: 8px; font-size: 12px; color: var(--warning);">📝 ${order.notes}</div>` : ''}
+            <div class="action-buttons" style="margin-top: 12px;">
+              ${getActionButtons(order)}
+            </div>
+          </div>
+        `).join('');
+        
+      } catch (error) {
+        showAlert('ordersAlert', 'Failed to load orders', 'error');
+      }
+    }
+
+    function getActionButtons(order) {
+      const buttons = [];
+      switch (order.status) {
+        case 'pending':
+          buttons.push(`<button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'confirmed')">✅ Confirm</button>`);
+          buttons.push(`<button class="btn" style="background: var(--danger); color: white;" onclick="updateOrderStatus('${order.id}', 'cancelled')">❌ Cancel</button>`);
+          break;
+        case 'confirmed':
+          buttons.push(`<button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'preparing')">👨‍🍳 Preparing</button>`);
+          break;
+        case 'preparing':
+          buttons.push(`<button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'ready')">📦 Ready</button>`);
+          break;
+        case 'ready':
+          buttons.push(`<button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'delivered')">🚚 Delivered</button>`);
+          break;
+        case 'delivered':
+          buttons.push(`<button class="btn btn-primary" onclick="updateOrderStatus('${order.id}', 'completed')">✅ Complete</button>`);
+          break;
+      }
+      return buttons.join('');
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      try {
+        const res = await fetch(`${API_BASE}/stores/${currentStoreId}/orders/${orderId}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-shopkeeper-phone': currentPhone
+          },
+          body: JSON.stringify({ status })
+        });
+        
+        if (res.ok) {
+          showAlert('ordersAlert', `Order ${status}!`, 'success');
+          loadOrders();
+        } else {
+          const data = await res.json();
+          showAlert('ordersAlert', data.error || 'Failed to update', 'error');
+        }
+      } catch (error) {
+        showAlert('ordersAlert', 'Network error', 'error');
+      }
+    }
+
+    window.onload = function() {
+      const savedPhone = localStorage.getItem('shopkeeper_phone');
+      const savedStore = localStorage.getItem('shopkeeper_store');
+      
+      if (savedPhone && savedStore) {
+        currentPhone = savedPhone;
+        currentStoreId = savedStore;
+        document.getElementById('loginPhone').value = savedPhone;
+        document.getElementById('storeId').value = savedStore;
+        loadDashboard();
+      }
+    };
+  </script>
+</body>
+</html>
